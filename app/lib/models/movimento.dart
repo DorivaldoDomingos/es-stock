@@ -2,21 +2,19 @@ import 'artigo.dart';
 
 enum TipoMovimento {
   entrada,
-  saida,
-  ajuste;
+  saida;
 
   String get texto {
     if (this == TipoMovimento.entrada) return 'Entrada';
-    if (this == TipoMovimento.saida) return 'Saída';
-    return 'Ajuste';
+    return 'Saída';
   }
 
-  // valor enviado à API ('entrada', 'saida' ou 'ajuste')
+  // valor enviado à API ('entrada' ou 'saida')
   String get api => name;
 
   static TipoMovimento doTexto(String valor) {
     return TipoMovimento.values.firstWhere((t) => t.name == valor,
-        orElse: () => TipoMovimento.ajuste);
+        orElse: () => TipoMovimento.saida);
   }
 }
 

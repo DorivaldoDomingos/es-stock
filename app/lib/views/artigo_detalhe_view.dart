@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../controllers/movimento_controller.dart';
+import '../controllers/utilizador_controller.dart';
 import '../models/artigo.dart';
 import '../models/movimento.dart';
 import '../routes.dart';
@@ -37,6 +38,16 @@ class _ArtigoDetalheViewState extends State<ArtigoDetalheView> {
     }
   }
 
+  // só o gestor edita; ao voltar, a ficha reabre com os dados novos
+  Future<void> _editar() async {
+    final atualizado =
+        await Navigator.pushNamed(context, Rotas.editarArtigo, arguments: artigo);
+    if (atualizado is Artigo && mounted) {
+      Navigator.pushReplacementNamed(context, Rotas.artigo,
+          arguments: atualizado);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ultimo = movimentos.isEmpty
@@ -53,13 +64,13 @@ class _ArtigoDetalheViewState extends State<ArtigoDetalheView> {
                 Navigator.pushNamed(context, Rotas.qrArtigo,
                     arguments: artigo);
               } else {
-                mostrarMensagem(context,
-                    'Editar artigo: ainda não está disponível nesta versão.');
+                _editar();
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'qr', child: Text('Ver QR Code')),
-              PopupMenuItem(value: 'editar', child: Text('Editar artigo')),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'qr', child: Text('Ver QR Code')),
+              if (UtilizadorController.gestor)
+                const PopupMenuItem(value: 'editar', child: Text('Editar artigo')),
             ],
           ),
         ],

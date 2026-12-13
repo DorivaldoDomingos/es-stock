@@ -32,6 +32,29 @@ class UtilizadorController {
     gestor = utilizador['perfil'] == 'gestor';
   }
 
+  // só o gestor: cria a conta de um funcionário (a sessão atual não muda)
+  static Future<void> criarConta({
+    required String nomeCompleto,
+    required String email,
+    required String palavraPasse,
+    required String perfil, // 'operador' ou 'gestor'
+    String cargo = '',
+  }) async {
+    await ApiService.post('/utilizadores', {
+      'nome': nomeCompleto.trim(),
+      'email': email.trim().toLowerCase(),
+      'password': palavraPasse,
+      'perfil': perfil,
+      if (cargo.trim().isNotEmpty) 'cargo': cargo.trim(),
+    });
+  }
+
+  // ficha completa de quem fez login (cargo, NIF, contactos...), vinda do servidor
+  static Future<Map<String, dynamic>> ficha() async {
+    final dados = await ApiService.get('/auth/eu');
+    return dados as Map<String, dynamic>;
+  }
+
   static void sair() {
     ApiService.token = null;
     nome = '';

@@ -3,7 +3,18 @@ require('dotenv').config();
 const jwt = require('jsonwebtoken');
 const { ErroHttp } = require('../utils/erros');
 
-const segredo = () => process.env.JWT_SECRET || 'segredo-de-desenvolvimento';
+const SEGREDO_DE_DESENVOLVIMENTO = 'segredo-de-desenvolvimento';
+
+const segredo = () => process.env.JWT_SECRET || SEGREDO_DE_DESENVOLVIMENTO;
+
+// Chamado ao arrancar: em produção não se aceita o segredo de desenvolvimento.
+function verificarSegredo() {
+  if (process.env.JWT_SECRET) return;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Defina JWT_SECRET no ficheiro .env antes de arrancar em produção.');
+  }
+  console.warn('Aviso: JWT_SECRET não está definido; a usar o segredo de desenvolvimento.');
+}
 
 function autenticar(req, res, next) {
   const cabecalho = req.headers.authorization || '';
@@ -30,4 +41,4 @@ function criarToken(utilizador) {
   );
 }
 
-module.exports = { autenticar, apenasGestor, criarToken };
+module.exports = { autenticar, apenasGestor, criarToken, verificarSegredo };

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'routes.dart';
 import 'services/api_service.dart';
+import 'services/notificacao_service.dart';
 import 'views/tema/app_theme.dart';
 
 Future<void> main() async {
@@ -17,6 +18,7 @@ class EsStockApp extends StatelessWidget {
     return MaterialApp(
       title: 'ES Stock',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: NotificacaoService.mensageiro,
       theme: AppTheme.light,
       initialRoute: Rotas.login,
       onGenerateRoute: Rotas.gerar,

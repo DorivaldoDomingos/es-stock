@@ -33,14 +33,14 @@ const EstatisticaModel = {
 
   async porArtigo(minimoSemanas = 4) {
     const [linhas] = await db.query(
-      `SELECT a.id, a.codigo_qr, a.nome, a.stock_minimo,
+      `SELECT a.art_id AS id, a.art_codigo AS codigo_qr, a.art_nome AS nome, a.art_stock_minimo AS stock_minimo,
               COUNT(*) AS semanas,
               AVG(cs.total_saidas) AS media,
               STDDEV_POP(cs.total_saidas) AS desvio
        FROM v_consumo_semanal cs
-       JOIN artigo a ON a.id = cs.artigo_id
-       WHERE a.ativo = 1
-       GROUP BY a.id, a.codigo_qr, a.nome, a.stock_minimo
+       JOIN artigo a ON a.art_id = cs.artigo_id
+       WHERE a.art_ativo = 1
+       GROUP BY a.art_id, a.art_codigo, a.art_nome, a.art_stock_minimo
        HAVING semanas >= ?
        ORDER BY media DESC`,
       [minimoSemanas]

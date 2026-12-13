@@ -1,0 +1,14 @@
+-- 06 · ARTIGO: material em armazém. O stock atual NÃO é guardado aqui:
+-- calcula-se a partir das entradas e das saídas (vista v_stock_atual).
+create table artigo (
+					art_id int not null auto_increment,				# identificador (artigo)
+					art_codigo varchar(100) not null, 		# código lido (QR ou código de barras), ex.: ES-CAB-0107
+					art_nome varchar(120) not null, 		# nome do artigo
+					art_unidade varchar(10) not null default 'un', 	# unidade de medida
+					art_stock_minimo int not null default 0, 		# abaixo ou igual a este valor há alerta
+					art_ativo tinyint not null default 1, 			# 1 = ativo, 0 = apagado (mantém o histórico)
+					art_cat_id int not null, 				# FK para a categoria
+					art_loc_id int not null, 				# FK para a localização
+					primary key (art_id),
+					unique (art_codigo)
+);

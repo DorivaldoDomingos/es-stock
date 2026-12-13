@@ -11,10 +11,31 @@ class MovimentoController {
   static int _hoje = 0;
   static int _saidas7 = 0;
 
+  // nome -> id dos clientes (destino das saídas) e dos fornecedores (origem das entradas)
+  static final Map<String, int> _clienteIds = {};
+  static final Map<String, int> _fornecedorIds = {};
+
+  static List<String> get clientes => _clienteIds.keys.toList();
+  static List<String> get fornecedores => _fornecedorIds.keys.toList();
+
+  static int? idFornecedor(String nome) => _fornecedorIds[nome];
+
   // utilizadores (para o filtro), resumo e histórico com o filtro atual
   static Future<void> carregarBase() async {
     final lista = await ApiService.get('/utilizadores') as List<dynamic>;
     utilizadores = lista.map((u) => u['nome'] as String).toList();
+
+    final listaClientes = await ApiService.get('/clientes') as List<dynamic>;
+    _clienteIds.clear();
+    for (final c in listaClientes) {
+      _clienteIds[c['nome'] as String] = c['id'] as int;
+    }
+    final listaFornecedores =
+        await ApiService.get('/fornecedores') as List<dynamic>;
+    _fornecedorIds.clear();
+    for (final f in listaFornecedores) {
+      _fornecedorIds[f['nome'] as String] = f['id'] as int;
+    }
 
     final resumo =
         await ApiService.get('/movimentos/resumo') as Map<String, dynamic>;
@@ -53,18 +74,21 @@ class MovimentoController {
 
   static int saidasUltimos7Dias() => _saidas7;
 
-  // regista a entrada ou a saída no servidor; as regras (stock e destino) são validadas lá
+  // regista a entrada (de um fornecedor) ou a saída (para um cliente) no servidor;
+  // as regras (stock suficiente, cliente ou fornecedor válido) são validadas lá
   static Future<ResultadoMovimento> registar({
     required Artigo artigo,
     required TipoMovimento tipo,
     required int quantidade,
     required String destinoOrigem,
   }) async {
+    final saida = tipo == TipoMovimento.saida;
     final dados = await ApiService.post('/movimentos', {
       'codigo': artigo.codigo,
       'tipo': tipo.api,
       'quantidade': quantidade,
-      'destinoOrigem': destinoOrigem,
+      if (saida) 'clienteId': _clienteIds[destinoOrigem],
+      if (!saida) 'fornecedorId': _fornecedorIds[destinoOrigem],
     }) as Map<String, dynamic>;
 
     return ResultadoMovimento(

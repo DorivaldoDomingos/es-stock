@@ -1,0 +1,6 @@
+-- 01 · PERFIL: o nível de acesso de um funcionário (operador ou gestor)
+create table perfil (
+					per_id int not null auto_increment,				# identificador (perfil)
+					per_nome varchar(20) not null, 			# nome do perfil: operador ou gestor
+					primary key (per_id)
+);

@@ -1,0 +1,125 @@
+-- 12 · VISTAS. O stock atual calcula-se aqui (entradas menos saídas), não numa coluna.
+-- A ordem conta: v_stock_atual -> v_artigo -> v_alerta; as outras são independentes.
+
+-- Stock atual de cada artigo = total das entradas - total das saídas.
+-- Os totais são calculados à parte (um por tabela) e juntados ao artigo com LEFT JOIN,
+-- para um artigo sem entradas ou sem saídas aparecer na mesma (com 0).
+create view v_stock_atual as
+select a.art_id,
+       a.art_codigo,
+       a.art_nome,
+       cast(coalesce(e.total, 0) as signed) as total_entradas,
+       cast(coalesce(s.total, 0) as signed) as total_saidas,
+       cast(coalesce(e.total, 0) - coalesce(s.total, 0) as signed) as stock_atual
+from artigo a
+left join (select ent_art_id, sum(ent_quantidade) as total
+           from entrada group by ent_art_id) e on e.ent_art_id = a.art_id
+left join (select sai_art_id, sum(sai_quantidade) as total
+           from saida group by sai_art_id) s on s.sai_art_id = a.art_id;
+
+-- Artigo completo: categoria, localização, stock atual e estado (é a vista que a API lê).
+-- O fornecedor é o da entrada mais recente.
+create view v_artigo as
+select a.art_id as id,
+       a.art_codigo as codigo_qr,
+       a.art_nome as nome,
+       coalesce((select u.uti_nome
+                 from entrada e
+                 join fornecedor f on f.forn_id = e.ent_forn_id
+                 join utilizador u on u.uti_id = f.forn_uti_id
+                 where e.ent_art_id = a.art_id
+                 order by e.ent_data desc, e.ent_id desc
+                 limit 1), '') as fornecedor,
+       a.art_unidade as unidade,
+       s.stock_atual,
+       a.art_stock_minimo as stock_minimo,
+       a.art_ativo as ativo,
+       c.cat_id as categoria_id,
+       c.cat_nome as categoria,
+       c.cat_prefixo as prefixo,
+       l.loc_id as localizacao_id,
+       concat(l.loc_zona, ' · ', l.loc_prateleira) as localizacao,
+       case when s.stock_atual <= 0 then 'sem_stock'
+            when s.stock_atual <= a.art_stock_minimo then 'baixo'
+            else 'ok' end as estado
+from artigo a
+join v_stock_atual s on s.art_id = a.art_id
+join categoria c     on c.cat_id = a.art_cat_id
+join localizacao l   on l.loc_id = a.art_loc_id;
+
+-- Alertas: artigos ativos com stock igual ou abaixo do mínimo
+create view v_alerta as
+select id, codigo_qr, nome, categoria, localizacao, stock_atual, stock_minimo,
+       stock_minimo - stock_atual as em_falta
+from v_artigo
+where ativo = 1 and stock_atual <= stock_minimo;
+
+-- Todos os movimentos numa só lista (entradas e saídas). A coluna ordem desempata movimentos
+-- do mesmo segundo: a entrada conta como mais recente que a saída. O tipo não é uma coluna guardada:
+-- é escrito aqui conforme a tabela de onde o movimento vem.
+create view v_movimento as
+select ent_id as id, 'entrada' as tipo, ent_quantidade as quantidade, 1 as ordem,
+       ent_data as data_hora, a.art_id as artigo_id, a.art_codigo as codigo_qr, a.art_nome as artigo,
+       uf.uti_nome as destino_origem, f.fun_id as utilizador_id, uu.uti_nome as utilizador
+from entrada e
+join artigo a      on a.art_id = e.ent_art_id
+join fornecedor fo on fo.forn_id = e.ent_forn_id
+join utilizador uf on uf.uti_id = fo.forn_uti_id
+join funcionario f on f.fun_id = e.ent_fun_id
+join utilizador uu on uu.uti_id = f.fun_uti_id
+union all
+select sai_id, 'saida', sai_quantidade, 0,
+       sai_data, a.art_id, a.art_codigo, a.art_nome,
+       uc.uti_nome, f.fun_id, uu.uti_nome
+from saida s
+join artigo a      on a.art_id = s.sai_art_id
+join cliente c     on c.cli_id = s.sai_cli_id
+join utilizador uc on uc.uti_id = c.cli_uti_id
+join funcionario f on f.fun_id = s.sai_fun_id
+join utilizador uu on uu.uti_id = f.fun_uti_id;
+
+-- Total de saídas por artigo e por semana (base das estatísticas)
+create view v_consumo_semanal as
+select sai_art_id as artigo_id,
+       yearweek(sai_data, 3) as semana,
+       cast(sum(sai_quantidade) as signed) as total_saidas
+from saida
+group by sai_art_id, yearweek(sai_data, 3);
+
+-- Artigos mais vendidos: o primeiro é o que teve mais unidades saídas
+create view v_ranking_vendidos as
+select a.art_codigo as codigo_qr,
+       a.art_nome as artigo,
+       cast(sum(s.sai_quantidade) as signed) as unidades_vendidas,
+       count(*) as numero_saidas
+from saida s
+join artigo a on a.art_id = s.sai_art_id
+group by a.art_id, a.art_codigo, a.art_nome
+order by unidades_vendidas desc;
+
+-- Mais vendidos dentro de cada categoria (ordenar por categoria e por unidades)
+create view v_ranking_vendidos_categoria as
+select c.cat_nome as categoria,
+       a.art_codigo as codigo_qr,
+       a.art_nome as artigo,
+       cast(sum(s.sai_quantidade) as signed) as unidades_vendidas
+from saida s
+join artigo a    on a.art_id = s.sai_art_id
+join categoria c on c.cat_id = a.art_cat_id
+group by c.cat_id, c.cat_nome, a.art_id, a.art_codigo, a.art_nome
+order by c.cat_nome, unidades_vendidas desc;
+
+-- Ficha do funcionário: dados pessoais (utilizador), cargo e perfil (ecrã «O meu perfil» da aplicação)
+create view v_funcionario as
+select f.fun_id as id,
+       u.uti_nome as nome,
+       u.uti_nif as nif,
+       u.uti_email as email,
+       u.uti_telefone as telefone,
+       u.uti_morada as morada,
+       f.fun_cargo as cargo,
+       p.per_nome as perfil,
+       u.uti_ativo as ativo
+from funcionario f
+join utilizador u on u.uti_id = f.fun_uti_id
+join perfil p     on p.per_id = f.fun_per_id;

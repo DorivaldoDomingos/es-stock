@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../controllers/artigo_controller.dart';
+import '../controllers/utilizador_controller.dart';
 import '../routes.dart';
 import '../services/api_service.dart';
 import 'tema/app_theme.dart';
@@ -25,9 +26,9 @@ class _LerQrViewState extends State<LerQrView> {
   void initState() {
     super.initState();
     if (!kIsWeb) {
+      // lê qualquer QR Code ou código de barras (sem restringir os formatos)
       _scanner = MobileScannerController(
         detectionSpeed: DetectionSpeed.noDuplicates,
-        formats: const [BarcodeFormat.qrCode],
       );
     }
   }
@@ -48,7 +49,44 @@ class _LerQrViewState extends State<LerQrView> {
       Navigator.pushReplacementNamed(context, Rotas.artigo, arguments: artigo);
     } on ApiErro catch (e) {
       _aProcurar = false;
-      if (mounted) mostrarErro(context, e.mensagem);
+      if (!mounted) return;
+      if (e.estado == 404) {
+        await _proporCadastro(codigo);
+      } else {
+        mostrarErro(context, e.mensagem);
+      }
+    }
+  }
+
+  // código desconhecido: o gestor pode cadastrar o material com esse mesmo código
+  Future<void> _proporCadastro(String codigo) async {
+    if (!UtilizadorController.gestor) {
+      mostrarErro(context,
+          'Material não registado. Peça ao gestor para o cadastrar.');
+      return;
+    }
+    _aProcurar = true; // pausa a leitura enquanto o aviso está aberto
+    final cadastrar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Material não registado'),
+        content: Text('O código lido ainda não existe:\n$codigo\n\nQuer cadastrar este material com esse código?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Cadastrar')),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (cadastrar == true) {
+      Navigator.pushReplacementNamed(context, Rotas.novoArtigo,
+          arguments: codigo);
+    } else {
+      _aProcurar = false;
     }
   }
 
@@ -173,7 +211,7 @@ class _LerQrViewState extends State<LerQrView> {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 24),
               child: Text(
-                'Aponte a câmara ao QR Code da etiqueta.',
+                'Aponte a câmara ao QR Code ou código de barras do material.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white, fontSize: 15),
               ),

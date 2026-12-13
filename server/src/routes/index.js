@@ -16,9 +16,13 @@ router.post('/auth/registar', assincrono(Auth.registar));
 // a partir daqui é preciso token
 router.use(autenticar);
 
+router.get('/auth/eu', assincrono(Auth.eu));
 router.get('/utilizadores', assincrono(Auth.utilizadores));
+router.post('/utilizadores', apenasGestor, assincrono(Auth.criarConta));
 router.get('/categorias', assincrono(Artigo.categorias));
 router.get('/localizacoes', assincrono(Artigo.localizacoes));
+router.get('/clientes', assincrono(Artigo.clientes));
+router.get('/fornecedores', assincrono(Artigo.fornecedores));
 
 router.get('/artigos', assincrono(Artigo.listar));
 router.get('/artigos/proximo-codigo', assincrono(Artigo.proximoCodigo));

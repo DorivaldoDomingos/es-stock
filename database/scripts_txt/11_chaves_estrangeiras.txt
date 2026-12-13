@@ -1,0 +1,61 @@
+-- 11 · CHAVES ESTRANGEIRAS (no fim, como nas aulas)
+
+alter table funcionario
+add constraint funcionario_fk_utilizador
+foreign key (fun_uti_id) references utilizador(uti_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table cliente
+add constraint cliente_fk_utilizador
+foreign key (cli_uti_id) references utilizador(uti_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table fornecedor
+add constraint fornecedor_fk_utilizador
+foreign key (forn_uti_id) references utilizador(uti_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table funcionario
+add constraint funcionario_fk_perfil
+foreign key (fun_per_id) references perfil(per_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table artigo
+add constraint artigo_fk_categoria
+foreign key (art_cat_id) references categoria(cat_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table artigo
+add constraint artigo_fk_localizacao
+foreign key (art_loc_id) references localizacao(loc_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table entrada
+add constraint entrada_fk_artigo
+foreign key (ent_art_id) references artigo(art_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table entrada
+add constraint entrada_fk_fornecedor
+foreign key (ent_forn_id) references fornecedor(forn_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table entrada
+add constraint entrada_fk_funcionario
+foreign key (ent_fun_id) references funcionario(fun_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table saida
+add constraint saida_fk_artigo
+foreign key (sai_art_id) references artigo(art_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table saida
+add constraint saida_fk_cliente
+foreign key (sai_cli_id) references cliente(cli_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+alter table saida
+add constraint saida_fk_funcionario
+foreign key (sai_fun_id) references funcionario(fun_id)
+ON DELETE NO ACTION ON UPDATE NO ACTION;

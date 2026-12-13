@@ -1,0 +1,7 @@
+-- 07 · FORNECEDOR: utilizador externo que fornece o material (entradas)
+create table fornecedor (
+					forn_id int not null auto_increment, 	# identificador (fornecedor)
+					forn_uti_id int not null, 				# FK para o utilizador (nome, NIF, contactos)
+					primary key (forn_id),
+					unique (forn_uti_id)
+);

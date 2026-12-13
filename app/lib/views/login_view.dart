@@ -119,7 +119,7 @@ class _LoginViewState extends State<LoginView> {
               const SizedBox(height: 24),
               CampoTexto(
                 etiqueta: 'Email',
-                dica: 'nome@electrosmart.example',
+                dica: 'nome@electrosmart.pt',
                 icone: Icons.mail_outline,
                 controller: _email,
                 teclado: TextInputType.emailAddress,

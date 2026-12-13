@@ -1,0 +1,7 @@
+-- 08 · CLIENTE: utilizador externo a quem o material é entregue (saídas)
+create table cliente (
+					cli_id int not null auto_increment, 	# identificador (cliente)
+					cli_uti_id int not null, 				# FK para o utilizador (nome, NIF, contactos)
+					primary key (cli_id),
+					unique (cli_uti_id)
+);

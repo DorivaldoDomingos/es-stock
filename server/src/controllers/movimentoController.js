@@ -2,7 +2,7 @@ const MovimentoModel = require('../models/movimentoModel');
 const ArtigoModel = require('../models/artigoModel');
 const { ErroHttp } = require('../utils/erros');
 
-const TIPOS = ['entrada', 'saida', 'ajuste'];
+const TIPOS = ['entrada', 'saida'];
 
 const MovimentoController = {
   async listar(req, res) {
@@ -24,21 +24,27 @@ const MovimentoController = {
   },
 
   async registar(req, res) {
-    const { codigo, tipo, quantidade, destinoOrigem } = req.body || {};
+    const { codigo, tipo, quantidade, clienteId, fornecedorId } = req.body || {};
     if (!codigo) throw new ErroHttp(400, 'Indique o código do artigo');
     if (!TIPOS.includes(tipo)) throw new ErroHttp(400, 'Tipo de movimento inválido');
     const qtd = Number(quantidade);
-    if (!Number.isInteger(qtd) || qtd < 0) throw new ErroHttp(400, 'Quantidade inválida');
+    if (!Number.isInteger(qtd) || qtd <= 0) throw new ErroHttp(400, 'Quantidade inválida');
+
+    // a saída vai para um cliente e a entrada vem de um fornecedor
+    const parteId = Number(tipo === 'saida' ? clienteId : fornecedorId);
+    if (!Number.isInteger(parteId) || parteId <= 0) {
+      throw new ErroHttp(400, tipo === 'saida' ? 'Escolha o cliente' : 'Escolha o fornecedor');
+    }
 
     const artigo = await ArtigoModel.porCodigo(codigo);
     if (!artigo || !artigo.ativo) throw new ErroHttp(404, 'Artigo não encontrado');
 
-    // as regras (stock insuficiente, destino obrigatório) são aplicadas no procedimento SQL
+    // as regras (stock insuficiente, cliente ou fornecedor válido) são aplicadas dentro da transação do model
     const resultado = await MovimentoModel.registar({
       artigoId: artigo.id,
       tipo,
       quantidade: qtd,
-      destino: destinoOrigem,
+      parteId,
       utilizadorId: req.utilizador.id,
     });
     res.status(201).json({

@@ -33,14 +33,27 @@ const ArtigoController = {
   },
 
   async criar(req, res) {
-    const { nome, categoriaId, localizacaoId, fornecedor, unidade, stockMinimo } = req.body || {};
+    const { nome, categoriaId, localizacaoId, unidade, stockMinimo, codigo } = req.body || {};
     if (!nome || !String(nome).trim()) throw new ErroHttp(400, 'O nome é obrigatório');
     if (!categoriaId || !localizacaoId) throw new ErroHttp(400, 'Escolha a categoria e a localização');
     const minimo = Number(stockMinimo ?? 0);
     if (!Number.isInteger(minimo) || minimo < 0) throw new ErroHttp(400, 'Stock mínimo inválido');
 
+    // código lido pela câmara (QR ou código de barras de qualquer material); opcional
+    let codigoLido = null;
+    if (codigo !== undefined && codigo !== null && String(codigo).trim() !== '') {
+      codigoLido = String(codigo).trim();
+      if (codigoLido.length < 3 || codigoLido.length > 100 || /[\u0000-\u001f]/.test(codigoLido)) {
+        throw new ErroHttp(400, 'Código inválido (3 a 100 caracteres)');
+      }
+      if (await ArtigoModel.porCodigo(codigoLido)) {
+        throw new ErroHttp(409, 'Já existe um artigo com esse código');
+      }
+    }
+
     const id = await ArtigoModel.criar({
-      nome: String(nome).trim(), categoriaId, localizacaoId, fornecedor, unidade, stockMinimo: minimo,
+      nome: String(nome).trim(), categoriaId, localizacaoId, unidade, stockMinimo: minimo,
+      codigo: codigoLido,
     });
     if (!id) throw new ErroHttp(404, 'Categoria não encontrada');
     res.status(201).json(await ArtigoModel.porId(id));
@@ -48,12 +61,39 @@ const ArtigoController = {
 
   async atualizar(req, res) {
     const id = validarId(req.params.id);
-    const { stockMinimo } = req.body || {};
-    if (stockMinimo !== undefined && (!Number.isInteger(Number(stockMinimo)) || Number(stockMinimo) < 0)) {
-      throw new ErroHttp(400, 'Stock mínimo inválido');
+    const corpo = req.body || {};
+    const campos = {};
+
+    if (corpo.nome !== undefined) {
+      const nome = String(corpo.nome).trim();
+      if (!nome) throw new ErroHttp(400, 'O nome é obrigatório');
+      if (nome.length > 120) throw new ErroHttp(400, 'O nome é demasiado longo');
+      campos.nome = nome;
     }
+    if (corpo.unidade !== undefined) {
+      const unidade = String(corpo.unidade).trim();
+      if (!unidade || unidade.length > 10) throw new ErroHttp(400, 'Unidade inválida (1 a 10 caracteres)');
+      campos.unidade = unidade;
+    }
+    if (corpo.stockMinimo !== undefined) {
+      const minimo = Number(corpo.stockMinimo);
+      if (!Number.isInteger(minimo) || minimo < 0) throw new ErroHttp(400, 'Stock mínimo inválido');
+      campos.stockMinimo = minimo;
+    }
+    if (corpo.categoriaId !== undefined) {
+      const categoriaId = validarId(corpo.categoriaId);
+      if (!(await CatalogoModel.existeCategoria(categoriaId))) throw new ErroHttp(404, 'Categoria não encontrada');
+      campos.categoriaId = categoriaId;
+    }
+    if (corpo.localizacaoId !== undefined) {
+      const localizacaoId = validarId(corpo.localizacaoId);
+      if (!(await CatalogoModel.existeLocalizacao(localizacaoId))) throw new ErroHttp(404, 'Localização não encontrada');
+      campos.localizacaoId = localizacaoId;
+    }
+
     if (!(await ArtigoModel.porId(id))) throw new ErroHttp(404, 'Artigo não encontrado');
-    await ArtigoModel.atualizar(id, req.body || {});
+    // o código (QR) nunca muda: está impresso nas etiquetas
+    await ArtigoModel.atualizar(id, campos);
     res.json(await ArtigoModel.porId(id));
   },
 
@@ -70,6 +110,14 @@ const ArtigoController = {
 
   async localizacoes(req, res) {
     res.json(await CatalogoModel.localizacoes());
+  },
+
+  async clientes(req, res) {
+    res.json(await CatalogoModel.clientes());
+  },
+
+  async fornecedores(req, res) {
+    res.json(await CatalogoModel.fornecedores());
   },
 
   async alertas(req, res) {

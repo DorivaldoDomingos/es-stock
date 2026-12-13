@@ -1,0 +1,10 @@
+-- 03 · FUNCIONARIO: utilizador que trabalha no armazém e entra na aplicação
+create table funcionario (
+					fun_id int not null auto_increment, 	# identificador (funcionário)
+					fun_cargo varchar(60) not null, 		# função na empresa (o perfil é só a permissão)
+					fun_password varchar(100) not null, 	# palavra-passe guardada com bcrypt (nunca em texto simples)
+					fun_uti_id int not null, 				# FK para o utilizador (dados pessoais)
+					fun_per_id int not null, 				# FK para o perfil
+					primary key (fun_id),
+					unique (fun_uti_id)
+);

@@ -1,0 +1,10 @@
+-- 09 · ENTRADA: material que chega ao armazém, vindo de um fornecedor
+create table entrada (
+					ent_id int not null auto_increment,				# identificador (entrada)
+					ent_quantidade int not null, 			# unidades recebidas (maior que 0)
+					ent_data datetime not null default current_timestamp, 	# data e hora da entrada
+					ent_art_id int not null, 				# FK para o artigo
+					ent_forn_id int not null, 				# FK para o fornecedor
+					ent_fun_id int not null, 				# FK para o funcionário que registou
+					primary key (ent_id)
+);

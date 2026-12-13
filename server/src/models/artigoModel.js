@@ -10,7 +10,7 @@ function paraJson(l) {
     localizacao: l.localizacao,
     fornecedor: l.fornecedor,
     unidade: l.unidade,
-    stock: l.stock_atual,
+    stock: Number(l.stock_atual),
     stockMinimo: l.stock_minimo,
     estado: l.estado,
     ativo: l.ativo === 1,
@@ -59,33 +59,37 @@ const ArtigoModel = {
 
   // gera o próximo código livre de uma categoria, por exemplo ES-AUT-0011
   async proximoCodigo(categoriaId, ligacao = db) {
-    const [cat] = await ligacao.query('SELECT prefixo FROM categoria WHERE id = ?', [categoriaId]);
+    const [cat] = await ligacao.query(
+      'SELECT cat_prefixo AS prefixo FROM categoria WHERE cat_id = ?',
+      [categoriaId]
+    );
     if (!cat[0]) return null;
     const prefixo = cat[0].prefixo;
     const [linhas] = await ligacao.query(
-      `SELECT MAX(CAST(SUBSTRING_INDEX(codigo_qr, '-', -1) AS UNSIGNED)) AS maior
-       FROM artigo WHERE codigo_qr LIKE ?`,
+      `SELECT MAX(CAST(SUBSTRING_INDEX(art_codigo, '-', -1) AS UNSIGNED)) AS maior
+       FROM artigo WHERE art_codigo LIKE ?`,
       [`ES-${prefixo}-%`]
     );
     const proximo = (linhas[0].maior || 0) + 1;
     return `ES-${prefixo}-${String(proximo).padStart(4, '0')}`;
   },
 
-  async criar({ nome, categoriaId, localizacaoId, fornecedor, unidade, stockMinimo }) {
+  // codigo (opcional): código já existente no material (QR ou código de barras lido); sem ele, o servidor gera ES-XXX-0000
+  async criar({ nome, categoriaId, localizacaoId, unidade, stockMinimo, codigo: codigoLido }) {
     const ligacao = await db.getConnection();
     try {
       await ligacao.beginTransaction();
       // bloqueia a categoria para dois pedidos em simultâneo não gerarem o mesmo código
-      await ligacao.query('SELECT id FROM categoria WHERE id = ? FOR UPDATE', [categoriaId]);
-      const codigo = await this.proximoCodigo(categoriaId, ligacao);
+      await ligacao.query('SELECT cat_id FROM categoria WHERE cat_id = ? FOR UPDATE', [categoriaId]);
+      const codigo = codigoLido || (await this.proximoCodigo(categoriaId, ligacao));
       if (!codigo) {
         await ligacao.rollback();
         return null;
       }
       const [res] = await ligacao.query(
-        `INSERT INTO artigo (codigo_qr, nome, fornecedor, unidade, stock_atual, stock_minimo, categoria_id, localizacao_id)
-         VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
-        [codigo, nome, fornecedor || '', unidade || 'un', stockMinimo, categoriaId, localizacaoId]
+        `INSERT INTO artigo (art_codigo, art_nome, art_unidade, art_stock_minimo, art_cat_id, art_loc_id)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [codigo, nome, unidade || 'un', stockMinimo, categoriaId, localizacaoId]
       );
       await ligacao.commit();
       return res.insertId;
@@ -99,12 +103,11 @@ const ArtigoModel = {
 
   async atualizar(id, campos) {
     const mapa = {
-      nome: 'nome',
-      fornecedor: 'fornecedor',
-      unidade: 'unidade',
-      stockMinimo: 'stock_minimo',
-      categoriaId: 'categoria_id',
-      localizacaoId: 'localizacao_id',
+      nome: 'art_nome',
+      unidade: 'art_unidade',
+      stockMinimo: 'art_stock_minimo',
+      categoriaId: 'art_cat_id',
+      localizacaoId: 'art_loc_id',
     };
     const sets = [];
     const valores = [];
@@ -116,12 +119,12 @@ const ArtigoModel = {
     }
     if (sets.length === 0) return 0;
     valores.push(id);
-    const [res] = await db.query(`UPDATE artigo SET ${sets.join(', ')} WHERE id = ?`, valores);
+    const [res] = await db.query(`UPDATE artigo SET ${sets.join(', ')} WHERE art_id = ?`, valores);
     return res.affectedRows;
   },
 
   async desativar(id) {
-    const [res] = await db.query('UPDATE artigo SET ativo = 0 WHERE id = ?', [id]);
+    const [res] = await db.query('UPDATE artigo SET art_ativo = 0 WHERE art_id = ?', [id]);
     return res.affectedRows;
   },
 };

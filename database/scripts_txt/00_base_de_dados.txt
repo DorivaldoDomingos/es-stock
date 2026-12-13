@@ -1,0 +1,8 @@
+set names utf8mb4;
+-- ES Stock · create.sql (gerado a partir dos ficheiros .txt desta pasta, por ordem)
+-- Estilo das aulas: uma tabela por script, prefixo curto em todas as colunas
+-- (per_, uti_, fun_, cat_, loc_, art_, forn_, cli_, ent_, sai_), chaves estrangeiras no fim.
+
+drop database if exists es_stock;
+create database es_stock character set utf8mb4 collate utf8mb4_unicode_ci;
+use es_stock;

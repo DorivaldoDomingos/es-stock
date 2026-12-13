@@ -8,6 +8,6 @@
 | Instituição | Universidade Europeia — IADE |
 | Empresa de enquadramento (fictícia) | ElectroSmart Solutions |
 | Elementos do grupo | Alcides Sequeira (N.º 20252127) · Dorivaldo Domingos (N.º 20252018) · Vladmir Benoliel (N.º 20251897) |
-| Repositório GitHub | [LINK DO REPOSITÓRIO] |
+| Repositório GitHub | https://github.com/DorivaldoDomingos/es-stock.git |
 | Figma | https://www.figma.com/design/iTl0La3VYJ54sVbYtJSMl0 |
 | Entrega | 1.ª entrega — proposta inicial (g07-proposta-v1.pdf) |

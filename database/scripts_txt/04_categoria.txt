@@ -1,0 +1,8 @@
+-- 04 · CATEGORIA: família do material (Redes, Cabos, ...)
+create table categoria (
+					cat_id int not null auto_increment,				# identificador (categoria)
+					cat_nome varchar(40) not null, 			# nome da categoria
+					cat_prefixo char(3) not null, 			# 3 letras que entram no código do artigo (ES-CAB-0001)
+					primary key (cat_id),
+					unique (cat_prefixo)
+);

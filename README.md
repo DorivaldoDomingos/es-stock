@@ -1,5 +1,14 @@
 # ES Stock — Gestão de Inventário com Código QR
 
+## Documentação (3.ª entrega)
+
+- [Relatório final](Documentos/g07-relatorio-final.pdf) · [Manual do utilizador](Documentos/g07-manual-utilizador.pdf) · [BD Report (dicionário, guia de dados e pesquisas)](Documentos/g07-bd-report.pdf)
+- [Relatório intermédio](Documentos/g07-relatorio-intermedio.pdf) · [Proposta inicial](docs/g07-proposta-v1.pdf)
+- [Documentação REST](docs/documentacao-rest.md) · [Diagrama de classes e ER](docs/diagrama-de-classes.md) · [Guia de teste no telemóvel](docs/guia-teste-no-telemovel.md)
+- [Notificação local de stock baixo](docs/notificacoes.md) · [HTTPS por túnel e segurança da API](docs/https-tunel.md)
+- Base de dados: [`database/`](database/) (`create.sql`, `populate.sql`, `queries.sql`)
+
+
 Aplicação móvel para controlar o inventário do armazém da **ElectroSmart Solutions** (empresa fictícia de segurança eletrónica, redes e automação de edifícios).
 
 Projeto Mobile · Licenciatura em Engenharia Informática · Universidade Europeia, IADE · 3.º semestre de 2026-27 · **Grupo 07**
@@ -8,6 +17,21 @@ Projeto Mobile · Licenciatura em Engenharia Informática · Universidade Europe
 ![Flutter](https://img.shields.io/badge/app-Flutter%20%2F%20Dart-02569B)
 ![Node.js](https://img.shields.io/badge/API-Node.js%20%2B%20Express-339933)
 ![MySQL](https://img.shields.io/badge/BD-MySQL-4479A1)
+
+## Documentação
+
+| Documento | Ligação |
+|---|---|
+| Proposta inicial (1.ª entrega) | [g07-proposta-v1.pdf](Entrega_1/g07-proposta-v1.pdf) |
+| Relatório intermédio (2.ª entrega) | [g07-relatorio-intermedio.pdf](Documentos/g07-relatorio-intermedio.pdf) · [markdown](Documentos/g07-relatorio-intermedio.md) |
+| BD Report | [g07-bd-report.pdf](Documentos/g07-bd-report.pdf) · [markdown](Documentos/g07-bd-report.md) |
+| Documentação REST | [docs/documentacao-rest.md](docs/documentacao-rest.md) |
+| Dicionário de dados | [docs/dicionario-de-dados.md](docs/dicionario-de-dados.md) |
+| Diagrama de classes e modelo ER | [docs/diagrama-de-classes.md](docs/diagrama-de-classes.md) |
+| Memória e arquivo documental (2.ª entrega) | [Entrega_2/ES_Stock](Entrega_2/ES_Stock) |
+| Relatório final (3.ª entrega) | [g07-relatorio-final.pdf](Documentos/g07-relatorio-final.pdf) · [markdown](Documentos/g07-relatorio-final.md) |
+| Manual do utilizador (3.ª entrega) | [g07-manual-utilizador.pdf](Documentos/g07-manual-utilizador.pdf) · [markdown](Documentos/g07-manual-utilizador.md) |
+| Poster e apresentação (3.ª entrega) | [g07-poster.pdf](Documentos/g07-poster.pdf) · [g07-apresentacao.pdf](Documentos/g07-apresentacao.pdf) |
 
 ---
 
@@ -48,10 +72,11 @@ No **ES Stock**, cada artigo tem um **QR Code** próprio. O operador lê o códi
 | Proposta inicial e planeamento | Concluído (1.ª entrega) |
 | Mockups no Figma (14 ecrãs) | Concluído |
 | Base de dados MySQL (`create.sql`, `populate.sql`, `queries.sql`) | Versão alfa feita (2.ª entrega) |
-| API REST (Node.js + Express, MVC) | Versão alfa feita, com 11 testes automáticos (2.ª entrega) |
+| API REST (Node.js + Express, MVC) | Completa, com 19 testes automáticos: edição de artigos, contas de gestor, limite de tentativas de login e cabeçalhos de segurança (3.ª entrega) |
 | App Flutter (models, controllers, views) | Versão alfa a consumir a API: criar conta e login, lista e pesquisa de artigos, leitura de QR, entradas e saídas, alertas, histórico com filtros, estatísticas e novo artigo (2.ª entrega) |
 | Documentação REST, dicionário de dados e diagramas | Primeira versão em `docs/` |
-| Notificação local, edição completa de artigos, impressão de etiquetas | Previsto para a 3.ª entrega |
+| Notificação local de stock baixo, edição de artigos, criação de contas pelo gestor, impressão de etiquetas | Feito na 3.ª entrega (ver `docs/notificacoes.md`); falta testar o build no telemóvel |
+| HTTPS | Por túnel Cloudflare (`scripts/tunel_https.ps1`, ver `docs/https-tunel.md`); a API continua no computador do grupo |
 
 A app corre no browser (Chrome) e em Android; o teste num telemóvel real fica para a 3.ª entrega.
 
@@ -63,7 +88,7 @@ A app corre no browser (Chrome) e em Android; o teste num telemóvel real fica p
 - Criar, consultar, editar e desativar artigos
 - QR Code único por artigo, pronto para imprimir em etiqueta
 - Ler o QR Code com a câmara e abrir a ficha do artigo
-- Registar entradas, saídas e ajustes, com atualização automática do stock
+- Registar entradas (de fornecedores) e saídas (para clientes); o stock atual é calculado por vistas
 - Stock mínimo por artigo e lista de alertas de stock baixo
 
 **Importantes**
@@ -112,7 +137,9 @@ A app **nunca acede diretamente** à base de dados. O servidor valida os pedidos
 es-stock/
 ├── README.md
 ├── LINKS.md              # Figma, apresentação e repositório
-├── docs/                 # Relatórios e documentação
+├── Documentos/           # Relatório intermédio e BD Report (markdown e PDF)
+├── Entrega_2/            # Arquivo da 2.ª entrega (pasta ES_Stock/ 00 a 07)
+├── docs/                 # Documentação técnica de apoio
 │   ├── g07-proposta-v1.pdf / .docx
 │   ├── documentacao-rest.md      # API REST (2.ª entrega)
 │   ├── guia-teste-no-telemovel.md # APK e API no computador, na rede Wi-Fi
@@ -139,10 +166,14 @@ es-stock/
 
 ### 1. Base de dados
 
+No **MySQL Workbench** (recomendado), abrir a ligação e executar `database/create.sql` e depois `database/populate.sql` (File > Open SQL Script e o ícone do raio). Pela linha de comandos:
+
 ```bash
 mysql -u root -p < database/create.sql
 mysql -u root -p es_stock < database/populate.sql
 ```
+
+Com o **MAMP** o MySQL costuma estar na porta 3306 (ver Preferences > Ports) e a palavra-passe do `root` é `root`; o `server/.env.example` já vem com estes valores.
 
 ### 2. Servidor
 
@@ -151,7 +182,7 @@ cd server
 npm install
 cp .env.example .env      # Windows: copy .env.example .env  (preencher DB_PASSWORD e JWT_SECRET)
 npm start                 # http://localhost:3000
-npm test                  # com o servidor a correr, corre os 11 testes da API
+npm test                  # com o servidor a correr, corre os 19 testes da API
 ```
 
 Variáveis do `.env`: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `JWT_EXPIRA` e `PORT`.
@@ -159,7 +190,7 @@ Variáveis do `.env`: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`,
 ### 3. App
 
 ```bash
-cd 
+cd app
 flutter create .                       # só da primeira vez: gera android/, web/, etc.
 dart run tool/configurar_android.dart  # só para Android: permissões de internet e câmara
 flutter pub get
@@ -176,9 +207,9 @@ Endereço do servidor: no Chrome é `http://localhost:3000`; no emulador Android
 
 | Utilizador | Email | Perfil |
 |---|---|---|
-| Dorivaldo Domingos | dorivaldo.domingos@electrosmart.example | Gestor |
-| Alcides Sequeira | alcides.sequeira@electrosmart.example | Operador |
-| Vladmir Benoliel | vladmir.benoliel@electrosmart.example | Operador |
+| Dorivaldo Domingos | dorivaldo.domingos@electrosmart.pt | Gestor |
+| Alcides Sequeira | alcides.sequeira@electrosmart.pt | Operador |
+| Vladmir Benoliel | vladmir.benoliel@electrosmart.pt | Operador |
 
 No Chrome a câmara não é usada: o código do artigo (por exemplo `ES-CAB-0107`) introduz-se à mão. Nos telemóveis a leitura é feita pela câmara.
 
@@ -196,7 +227,7 @@ Documentação completa, com parâmetros, respostas e exemplos: [docs/documentac
 | POST | `/artigos` | Criar artigo (gera o código) | gestor |
 | PUT | `/artigos/:id` | Editar artigo | gestor |
 | DELETE | `/artigos/:id` | Desativar artigo | gestor |
-| POST | `/movimentos` | Registar entrada, saída ou ajuste | todos |
+| POST | `/movimentos` | Registar entrada ou saída | todos |
 | GET | `/movimentos` | Consultar histórico com filtros | todos |
 | GET | `/alertas` | Listar alertas de stock baixo | todos |
 | GET | `/estatisticas` | Consumo semanal e stock mínimo sugerido (Monte Carlo) | gestor |
@@ -214,7 +245,7 @@ Seis entidades chegam para o essencial:
 | **Movimento** | tipo, quantidade, data e hora, destino, artigo, utilizador |
 | **Alerta** | data e hora, resolvido, artigo |
 
-Relações: uma categoria classifica muitos artigos, uma localização armazena muitos artigos, um artigo sofre muitos movimentos e gera muitos alertas, e um utilizador regista muitos movimentos. Os diagramas de domínio e entidade-relação estão no Anexo B da proposta; a versão da 2.ª entrega (colunas, chaves e restrições) está em [docs/dicionario-de-dados.md](docs/dicionario-de-dados.md) e [docs/diagrama-de-classes.md](docs/diagrama-de-classes.md). O registo de movimentos é feito pelo procedimento `sp_registar_movimento`, numa transação.
+Relações: uma categoria classifica muitos artigos, uma localização armazena muitos artigos, um artigo sofre muitos movimentos e gera muitos alertas, e um utilizador regista muitos movimentos. Os diagramas de domínio e entidade-relação estão no Anexo B da proposta; a versão da 2.ª entrega (colunas, chaves e restrições) está em [docs/dicionario-de-dados.md](docs/dicionario-de-dados.md) e [docs/diagrama-de-classes.md](docs/diagrama-de-classes.md). O registo de movimentos é feito pela API numa transação (confirma o stock e grava a entrada ou a saída).
 
 ## Design e mockups
 
@@ -244,11 +275,11 @@ As tarefas, responsáveis e prazos estão no separador **Projects** deste reposi
 
 ## Equipa
 
-| Elemento | N.º de estudante | Áreas principais |
-|---|---|---|
-| Alcides Sequeira | 20252127 | App Flutter (ecrãs e navegação), mockups, usabilidade e testes |
-| Dorivaldo Domingos | 20252018 | Base de dados, documentação, GitHub e apresentações |
-| Vladmir Benoliel | 20251897 | Servidor REST, QR Code e integração com a API |
+| Elemento | N.º de estudante | Email institucional | Áreas principais |
+|---|---|---|---|
+| Alcides Sequeira | 20252127 | 20252127@iade.pt | App Flutter/Dart e API REST, usabilidade e testes |
+| Dorivaldo Domingos | 20252018 | 20252018@iade.pt | App Flutter/Dart e API REST, documentação, GitHub e apresentações |
+| Vladmir Benoliel | 20251897 | 20251897@iade.pt | Base de dados (modelo, create, populate e queries) |
 
 Todos participam em todas as áreas, com um responsável por tarefa. **Docente:** Fábio Guilherme.
 

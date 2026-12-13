@@ -4,10 +4,6 @@ function naoEncontrado(req, res) {
 }
 
 function tratarErros(err, req, res, next) { // eslint-disable-line no-unused-vars
-  // erros lançados pelo procedimento sp_registar_movimento (SIGNAL 45000)
-  if (err.sqlState === '45000') {
-    return res.status(400).json({ erro: err.sqlMessage });
-  }
   if (err.code === 'ER_DUP_ENTRY') {
     return res.status(409).json({ erro: 'Já existe um registo com esses dados' });
   }

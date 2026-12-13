@@ -27,7 +27,7 @@ class RegistarMovimentoView extends StatefulWidget {
 
 class _RegistarMovimentoViewState extends State<RegistarMovimentoView> {
   int _quantidade = 1;
-  late final TextEditingController _destinoOrigem;
+  String? _destinoOrigem; // nome do cliente (saída) ou do fornecedor (entrada)
   final _observacoes = TextEditingController();
 
   bool _aEnviar = false;
@@ -37,22 +37,24 @@ class _RegistarMovimentoViewState extends State<RegistarMovimentoView> {
   @override
   void initState() {
     super.initState();
-    _destinoOrigem = TextEditingController(
-        text: _saida ? '' : 'Fornecedor ${widget.artigo.fornecedor}');
+    // numa entrada, propõe o fornecedor da última entrada deste artigo (se existir na lista)
+    if (!_saida &&
+        MovimentoController.fornecedores.contains(widget.artigo.fornecedor)) {
+      _destinoOrigem = widget.artigo.fornecedor;
+    }
   }
 
   @override
   void dispose() {
-    _destinoOrigem.dispose();
     _observacoes.dispose();
     super.dispose();
   }
 
   Future<void> _confirmar() async {
-    final texto = _destinoOrigem.text.trim();
-    if (_saida && texto.isEmpty) {
-      mostrarErro(
-          context, 'Indique o destino do material (ex.: Instalação Cliente X)');
+    final texto = _destinoOrigem;
+    if (texto == null) {
+      mostrarErro(context,
+          _saida ? 'Escolha o cliente da saída.' : 'Escolha o fornecedor da entrada.');
       return;
     }
     setState(() => _aEnviar = true);
@@ -112,15 +114,17 @@ class _RegistarMovimentoViewState extends State<RegistarMovimentoView> {
                   onChanged: (v) => setState(() => _quantidade = v),
                 ),
                 const SizedBox(height: 16),
-                CampoTexto(
-                  etiqueta: _saida ? 'Destino' : 'Origem',
-                  dica: _saida
-                      ? 'Ex.: Instalação Cliente X'
-                      : 'Ex.: Fornecedor, guia de remessa',
+                CampoSelecao(
+                  etiqueta: _saida ? 'Cliente' : 'Fornecedor',
+                  dica: _saida ? 'Escolha o cliente' : 'Escolha o fornecedor',
                   icone: _saida
                       ? Icons.location_on_outlined
                       : Icons.local_shipping_outlined,
-                  controller: _destinoOrigem,
+                  valor: _destinoOrigem,
+                  opcoes: _saida
+                      ? MovimentoController.clientes
+                      : MovimentoController.fornecedores,
+                  onChanged: (v) => setState(() => _destinoOrigem = v),
                 ),
                 CampoTexto(
                   etiqueta: 'Observações (opcional)',

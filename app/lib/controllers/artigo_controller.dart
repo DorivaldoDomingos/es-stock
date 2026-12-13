@@ -1,5 +1,6 @@
 import '../models/artigo.dart';
 import '../services/api_service.dart';
+import 'movimento_controller.dart';
 
 // Artigos: guarda a lista descarregada da API e trata das pesquisas e do registo de novos artigos.
 class ArtigoController {
@@ -63,7 +64,7 @@ class ArtigoController {
     return (dados as Map<String, dynamic>)['codigo'] as String;
   }
 
-  // cria o artigo (só o gestor pode) e, se houver stock inicial, regista a entrada
+  // cria o artigo (só o gestor pode) e, se houver stock inicial, regista a entrada do fornecedor escolhido
   static Future<Artigo> criar({
     required String nome,
     required String categoria,
@@ -72,15 +73,16 @@ class ArtigoController {
     required String unidade,
     required int stockMinimo,
     required int stockInicial,
+    String? codigo, // código lido pela câmara (QR ou código de barras); sem ele o servidor gera um
   }) async {
     final localizacaoId = _localizacaoIds[localizacao] ?? _localizacaoIds.values.first;
     final dados = await ApiService.post('/artigos', {
       'nome': nome,
       'categoriaId': _categoriaIds[categoria],
       'localizacaoId': localizacaoId,
-      'fornecedor': fornecedor,
       'unidade': unidade,
       'stockMinimo': stockMinimo,
+      if (codigo != null && codigo.isNotEmpty) 'codigo': codigo,
     }) as Map<String, dynamic>;
     var artigo = Artigo.fromJson(dados);
 
@@ -89,11 +91,30 @@ class ArtigoController {
         'codigo': artigo.codigo,
         'tipo': 'entrada',
         'quantidade': stockInicial,
-        'destinoOrigem': 'Stock inicial',
+        'fornecedorId': MovimentoController.idFornecedor(fornecedor),
       });
       artigo = await procurarPorCodigo(artigo.codigo);
     }
     return artigo;
+  }
+
+  // altera os dados do artigo (só o gestor pode); o código QR nunca muda
+  static Future<Artigo> editar(
+    Artigo artigo, {
+    required String nome,
+    required String categoria,
+    required String? localizacao,
+    required String unidade,
+    required int stockMinimo,
+  }) async {
+    await ApiService.put('/artigos/${artigo.id}', {
+      'nome': nome,
+      'categoriaId': _categoriaIds[categoria],
+      if (localizacao != null) 'localizacaoId': _localizacaoIds[localizacao],
+      'unidade': unidade,
+      'stockMinimo': stockMinimo,
+    });
+    return procurarPorCodigo(artigo.codigo);
   }
 
   static Future<void> alterarStockMinimo(Artigo artigo, int novoMinimo) async {

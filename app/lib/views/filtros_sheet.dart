@@ -114,11 +114,6 @@ class _FiltrosSheetState extends State<_FiltrosSheet> {
                   texto: 'Saídas',
                   selecionado: _tipo == TipoMovimento.saida,
                   onTap: () => setState(() => _tipo = TipoMovimento.saida)),
-              ChipFiltro(
-                  texto: 'Ajustes',
-                  selecionado: _tipo == TipoMovimento.ajuste,
-                  onTap: () =>
-                      setState(() => _tipo = TipoMovimento.ajuste)),
             ]),
             _grupo(
               'Período',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../routes.dart';
+import '../services/notificacao_service.dart';
 import 'tema/app_theme.dart';
 import 'alertas_view.dart';
 import 'artigos_view.dart';
@@ -14,6 +15,19 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   int _indice = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // vigia o stock enquanto a sessão está iniciada (notificação de stock baixo)
+    NotificacaoService.iniciar();
+  }
+
+  @override
+  void dispose() {
+    NotificacaoService.parar();
+    super.dispose();
+  }
 
   void _irPara(int i) => setState(() => _indice = i);
 

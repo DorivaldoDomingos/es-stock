@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../controllers/artigo_controller.dart';
+import '../controllers/movimento_controller.dart';
 import '../controllers/dados_controller.dart';
 import '../routes.dart';
 import '../services/api_service.dart';
@@ -8,7 +9,10 @@ import 'widgets/avisos.dart';
 import 'widgets/botoes.dart';
 import 'widgets/campos.dart';
 class NovoArtigoView extends StatefulWidget {
-  const NovoArtigoView({super.key});
+  // código lido pela câmara num material ainda não registado (opcional)
+  final String? codigoLido;
+
+  const NovoArtigoView({super.key, this.codigoLido});
 
   @override
   State<NovoArtigoView> createState() => _NovoArtigoViewState();
@@ -19,7 +23,7 @@ class _NovoArtigoViewState extends State<NovoArtigoView> {
   final _inicial = TextEditingController(text: '0');
   final _minimo = TextEditingController(text: '5');
   final _unidade = TextEditingController(text: 'un');
-  final _fornecedor = TextEditingController();
+  String? _fornecedor; // nome do fornecedor do stock inicial
   String? _categoria;
   String? _localizacao;
   String _codigo = '';
@@ -31,12 +35,16 @@ class _NovoArtigoViewState extends State<NovoArtigoView> {
     _inicial.dispose();
     _minimo.dispose();
     _unidade.dispose();
-    _fornecedor.dispose();
     super.dispose();
   }
 
   // o código é gerado pelo servidor, a partir do prefixo da categoria
   Future<void> _escolherCategoria(String categoria) async {
+    if (widget.codigoLido != null) {
+      // o material já tem código (lido pela câmara): não se gera outro
+      setState(() => _categoria = categoria);
+      return;
+    }
     setState(() {
       _categoria = categoria;
       _codigo = '...';
@@ -64,16 +72,21 @@ class _NovoArtigoViewState extends State<NovoArtigoView> {
       mostrarErro(context, 'Escolha a localização.');
       return;
     }
+    if ((int.tryParse(_inicial.text) ?? 0) > 0 && _fornecedor == null) {
+      mostrarErro(context, 'Escolha o fornecedor do stock inicial.');
+      return;
+    }
     setState(() => _aGuardar = true);
     try {
       final novo = await ArtigoController.criar(
         nome: _nome.text.trim(),
         categoria: _categoria!,
         localizacao: _localizacao,
-        fornecedor: _fornecedor.text.trim(),
+        fornecedor: _fornecedor ?? '',
         unidade: _unidade.text.trim().isEmpty ? 'un' : _unidade.text.trim(),
         stockMinimo: int.tryParse(_minimo.text) ?? 0,
         stockInicial: int.tryParse(_inicial.text) ?? 0,
+        codigo: widget.codigoLido,
       );
       try {
         await DadosController.carregarTudo();
@@ -134,7 +147,7 @@ class _NovoArtigoViewState extends State<NovoArtigoView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const EtiquetaCampo('Código (gerado)'),
+                      EtiquetaCampo(widget.codigoLido != null ? 'Código (lido)' : 'Código (gerado)'),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
@@ -150,16 +163,20 @@ class _NovoArtigoViewState extends State<NovoArtigoView> {
                                 size: 20, color: AppColors.muted),
                             const SizedBox(width: 10),
                             Text(
-                              _categoria == null
-                                  ? 'Escolha a categoria'
-                                  : _codigo,
+                              widget.codigoLido ??
+                                  (_categoria == null
+                                      ? 'Escolha a categoria'
+                                      : _codigo),
                               style: TextStyle(
                                 fontSize: 14,
-                                color: _categoria == null
+                                color: (widget.codigoLido == null &&
+                                        _categoria == null)
                                     ? const Color(0xFF8795A9)
                                     : AppColors.text,
-                                fontFamily:
-                                    _categoria == null ? null : 'monospace',
+                                fontFamily: (widget.codigoLido == null &&
+                                        _categoria == null)
+                                    ? null
+                                    : 'monospace',
                               ),
                             ),
                           ],
@@ -187,13 +204,18 @@ class _NovoArtigoViewState extends State<NovoArtigoView> {
                   opcoes: ArtigoController.localizacoes,
                   onChanged: (v) => setState(() => _localizacao = v),
                 ),
-                CampoTexto(
-                  etiqueta: 'Fornecedor (opcional)',
-                  dica: 'Ex.: Nova Vision',
-                  controller: _fornecedor,
+                CampoSelecao(
+                  etiqueta: 'Fornecedor do stock inicial',
+                  dica: 'Escolha o fornecedor',
+                  icone: Icons.local_shipping_outlined,
+                  valor: _fornecedor,
+                  opcoes: MovimentoController.fornecedores,
+                  onChanged: (v) => setState(() => _fornecedor = v),
                 ),
-                const Aviso(
-                  'O QR Code com o código do artigo é gerado ao guardar.',
+                Aviso(
+                  widget.codigoLido != null
+                      ? 'O material fica registado com o código que acabou de ler.'
+                      : 'O QR Code com o código do artigo é gerado ao guardar.',
                   informativo: true,
                 ),
               ],
@@ -204,7 +226,9 @@ class _NovoArtigoViewState extends State<NovoArtigoView> {
             child: SafeArea(
               top: false,
               child: BotaoPrincipal(
-                texto: _aGuardar ? 'A guardar...' : 'Guardar e gerar QR',
+                texto: _aGuardar
+                    ? 'A guardar...'
+                    : (widget.codigoLido != null ? 'Guardar material' : 'Guardar e gerar QR'),
                 onPressed: _aGuardar ? null : _guardar,
               ),
             ),

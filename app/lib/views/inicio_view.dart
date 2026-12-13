@@ -44,12 +44,18 @@ class InicioView extends StatelessWidget {
                 ),
                 PopupMenuButton<String>(
                   tooltip: 'Conta',
-                  onSelected: (_) {
+                  onSelected: (escolha) {
+                    if (escolha == 'perfil') {
+                      Navigator.pushNamed(context, Rotas.perfil);
+                      return;
+                    }
                     UtilizadorController.sair();
                     Navigator.pushNamedAndRemoveUntil(
                         context, Rotas.login, (route) => false);
                   },
                   itemBuilder: (_) => const [
+                    PopupMenuItem(
+                        value: 'perfil', child: Text('O meu perfil')),
                     PopupMenuItem(
                         value: 'sair', child: Text('Terminar sessão')),
                   ],

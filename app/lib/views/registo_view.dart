@@ -84,7 +84,7 @@ class _RegistoViewState extends State<RegistoView> {
               ),
               CampoTexto(
                 etiqueta: 'Email',
-                dica: 'nome@electrosmart.example',
+                dica: 'nome@electrosmart.pt',
                 icone: Icons.mail_outline,
                 controller: _email,
                 teclado: TextInputType.emailAddress,

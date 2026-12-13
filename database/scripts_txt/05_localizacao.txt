@@ -1,0 +1,7 @@
+-- 05 · LOCALIZACAO: onde o material está no armazém
+create table localizacao (
+					loc_id int not null auto_increment,				# identificador (localização)
+					loc_zona varchar(30) not null, 			# zona do armazém (Armazém A, B, C)
+					loc_prateleira varchar(30) not null, 	# prateleira dentro da zona
+					primary key (loc_id)
+);

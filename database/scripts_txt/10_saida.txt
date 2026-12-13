@@ -1,0 +1,10 @@
+-- 10 · SAIDA: material que sai do armazém, entregue a um cliente
+create table saida (
+					sai_id int not null auto_increment,				# identificador (saída)
+					sai_quantidade int not null, 			# unidades entregues (maior que 0)
+					sai_data datetime not null default current_timestamp, 	# data e hora da saída
+					sai_art_id int not null, 				# FK para o artigo
+					sai_cli_id int not null, 				# FK para o cliente
+					sai_fun_id int not null, 				# FK para o funcionário que registou
+					primary key (sai_id)
+);
